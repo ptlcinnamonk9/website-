@@ -4,7 +4,7 @@ import nodemailer from "nodemailer";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
-const bookingSchema = z.object({ name: z.string().trim().min(1).max(100), phone: z.string().trim().min(7).max(30).regex(/^\+?[0-9][0-9\s().-]{6,29}$/, "Enter a valid phone number."), service: z.enum(["Training Session", "Grooming", "Hostel Stay"]), dogBreed: z.string().trim().min(1).max(80), dogAge: z.string().trim().min(1).max(40), preferredAt: z.string().min(1), notes: z.string().max(2000).optional().default("") });
+const bookingSchema = z.object({ name: z.string().trim().min(1).max(100), phone: z.string().trim().min(7).max(30).regex(/^\+?[0-9][0-9\s().-]{6,29}$/, "Enter a valid phone number."), service: z.enum(["Training Session", "Grooming", "Hostel Stay"]), serviceOption: z.string().trim().min(1).max(100), petName: z.string().trim().min(1).max(100), dogBreed: z.string().trim().min(1).max(80), dogAge: z.string().trim().min(1).max(40), dogSize: z.enum(["Small", "Medium", "Large"]), preferredAt: z.string().min(1), preferredTime: z.string().regex(/^(9:00 AM|10:30 AM|12:00 PM|2:00 PM|3:30 PM|4:30 PM)$/), notes: z.string().max(2000).optional().default("") });
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (Number.isNaN(preferredAt.getTime()) || preferredAt < new Date(new Date().toDateString())) return NextResponse.json({ error: "Please choose a future date." }, { status: 400 });
   const booking = await prisma.$transaction(async (transaction) => {
     await transaction.user.update({ where: { id: session.user.id }, data: { name: parsed.data.name, phone: parsed.data.phone, phoneVerified: null } });
-    return transaction.booking.create({ data: { userId: session.user.id, service: parsed.data.service, dogBreed: parsed.data.dogBreed, dogAge: parsed.data.dogAge, preferredAt, notes: parsed.data.notes || null } });
+    return transaction.booking.create({ data: { userId: session.user.id, service: parsed.data.service, serviceOption: parsed.data.serviceOption, petName: parsed.data.petName, dogBreed: parsed.data.dogBreed, dogAge: parsed.data.dogAge, dogSize: parsed.data.dogSize, preferredAt, preferredTime: parsed.data.preferredTime, notes: parsed.data.notes || null } });
   });
   let emailSent = false;
   try {
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       to: businessEmail,
       replyTo: profile.email,
       subject: `New ${parsed.data.service} booking request`,
-      text: `A new booking request was received.\n\nCustomer: ${parsed.data.name}\nEmail: ${profile.email}\nMobile: ${parsed.data.phone}\nService: ${parsed.data.service}\nDog's breed: ${parsed.data.dogBreed}\nDog's age: ${parsed.data.dogAge}\nPreferred date: ${parsed.data.preferredAt}\nNotes: ${parsed.data.notes || "None"}\n\nBooking ID: ${booking.id}`
+      text: `A new booking request was received.\n\nCustomer: ${parsed.data.name}\nEmail: ${profile.email}\nMobile: ${parsed.data.phone}\nService: ${parsed.data.service} — ${parsed.data.serviceOption}\nPet: ${parsed.data.petName}\nDog's breed: ${parsed.data.dogBreed}\nDog's age: ${parsed.data.dogAge}\nDog's size: ${parsed.data.dogSize}\nPreferred date: ${parsed.data.preferredAt} at ${parsed.data.preferredTime}\nNotes: ${parsed.data.notes || "None"}\n\nBooking ID: ${booking.id}`
     });
     emailSent = true;
     await prisma.booking.update({ where: { id: booking.id }, data: { emailSent: true } });

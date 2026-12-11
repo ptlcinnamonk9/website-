@@ -57,9 +57,13 @@ model Booking {
   id          String        @id @default(cuid())
   userId      String
   service     String
+  serviceOption String?
+  petName     String?
   dogBreed    String
   dogAge      String
+  dogSize     String?
   preferredAt DateTime
+  preferredTime String?
   notes       String?       @db.Text
   status      BookingStatus @default(PENDING)
   emailSent   Boolean       @default(false)
