@@ -3,7 +3,9 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import {
+  CalendarCheck2,
   Check,
+  ExternalLink,
   Eye,
   EyeOff,
   ImagePlus,
@@ -11,6 +13,7 @@ import {
   Pencil,
   Sparkles,
   Trash2,
+  Unplug,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -28,9 +31,15 @@ export type AdminBookingRow = {
   preferredTime: string | null;
   notes: string | null;
   status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+  googleEventId?: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+};
+
+export type CalendarConnectionInfo = {
+  email: string;
+  calendarId: string;
 };
 
 const categorySuggestions = [
@@ -53,15 +62,31 @@ const bookingStatuses: AdminBookingRow["status"][] = [
 export function AdminShopManager({
   initialProducts,
   initialBookings,
+  initialCalendar,
+  calendarRedirectUri,
+  calendarBanner,
+  calendarErrorBanner,
   dbReady,
 }: {
   initialProducts: ShopProduct[];
   initialBookings: AdminBookingRow[];
+  initialCalendar: CalendarConnectionInfo | null;
+  calendarRedirectUri: string;
+  calendarBanner?: string;
+  calendarErrorBanner?: string;
   dbReady: boolean;
 }) {
-  const [tab, setTab] = useState<"shop" | "bookings">("shop");
+  const [tab, setTab] = useState<"shop" | "bookings" | "calendar">(
+    calendarBanner || calendarErrorBanner ? "calendar" : "shop"
+  );
   const [items, setItems] = useState<ShopProduct[]>(initialProducts);
   const [bookings, setBookings] = useState<AdminBookingRow[]>(initialBookings);
+  const [calendarConn, setCalendarConn] =
+    useState<CalendarConnectionInfo | null>(initialCalendar);
+  const [calendarIdInput, setCalendarIdInput] = useState(
+    initialCalendar?.calendarId || "primary"
+  );
+  const [testEventLink, setTestEventLink] = useState("");
 
   // Create form state
   const [name, setName] = useState("");
@@ -73,7 +98,7 @@ export function AdminShopManager({
   const [previewUrl, setPreviewUrl] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Edit modal / inline state
+  // Edit inline state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editCategory, setEditCategory] = useState("");
@@ -83,8 +108,8 @@ export function AdminShopManager({
   const [editPreview, setEditPreview] = useState("");
 
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [error, setError] = useState(calendarErrorBanner || "");
+  const [notice, setNotice] = useState(calendarBanner || "");
 
   function handleFilePick(file: File | null) {
     setError("");
@@ -236,7 +261,9 @@ export function AdminShopManager({
         prev.map((entry) => (entry.id === item.id ? json.product : entry))
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not toggle visibility.");
+      setError(
+        e instanceof Error ? e.message : "Could not toggle visibility."
+      );
     }
   }
 
@@ -270,10 +297,76 @@ export function AdminShopManager({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Update failed.");
       setBookings((prev) =>
-        prev.map((b) => (b.id === id ? { ...b, status: json.booking.status } : b))
+        prev.map((b) =>
+          b.id === id
+            ? {
+                ...b,
+                status: json.booking.status,
+                googleEventId: json.booking.googleEventId,
+              }
+            : b
+        )
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update booking.");
+    }
+  }
+
+  async function saveCalendarId() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/admin/calendar", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ calendarId: calendarIdInput }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not update Calendar ID.");
+      setCalendarConn(json.connection);
+      setNotice("Calendar ID saved.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to save Calendar ID.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendTestCalendarEvent() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setTestEventLink("");
+    try {
+      const res = await fetch("/api/admin/calendar/test", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not create test event.");
+      setNotice("Test event created in your Google Calendar!");
+      if (json.htmlLink) setTestEventLink(json.htmlLink);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not create test event."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disconnectCalendar() {
+    if (!window.confirm("Disconnect Google Calendar sync?")) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/admin/calendar", { method: "DELETE" });
+      if (!res.ok) throw new Error("Could not disconnect.");
+      setCalendarConn(null);
+      setNotice("Google Calendar disconnected.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not disconnect.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -283,7 +376,7 @@ export function AdminShopManager({
         <div className="admin-alert admin-alert--warn">
           <strong>Database migration needed:</strong> Run{" "}
           <code>npx prisma db push</code> against your PostgreSQL database so
-          newly uploaded shop items can be stored.
+          newly uploaded shop items and Google Calendar connections can be stored.
         </div>
       )}
 
@@ -306,10 +399,20 @@ export function AdminShopManager({
         >
           <Sparkles size={15} /> Booking Requests ({bookings.length})
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "calendar"}
+          className={`admin-tab ${tab === "calendar" ? "is-active" : ""}`}
+          onClick={() => setTab("calendar")}
+        >
+          <CalendarCheck2 size={15} /> Google Calendar{" "}
+          {calendarConn ? "· Connected" : "· Setup"}
+        </button>
       </div>
 
       {error && (
-        <p className="booking-form-error" role="alert" style={{ marginBottom: 18 }}>
+        <p className="booking-form-error" role="alert" style={{ marginBottom: 4 }}>
           {error}
         </p>
       )}
@@ -319,7 +422,7 @@ export function AdminShopManager({
         </p>
       )}
 
-      {tab === "shop" ? (
+      {tab === "shop" && (
         <div className="admin-grid">
           {/* Upload Form Card */}
           <section className="panel admin-upload-panel">
@@ -487,7 +590,10 @@ export function AdminShopManager({
               <div className="admin-product-list">
                 {items.map((item) =>
                   editingId === item.id ? (
-                    <article className="admin-product-card is-editing" key={item.id}>
+                    <article
+                      className="admin-product-card is-editing"
+                      key={item.id}
+                    >
                       <div className="admin-edit-grid">
                         <label className="admin-edit-photo">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -619,7 +725,9 @@ export function AdminShopManager({
             )}
           </section>
         </div>
-      ) : (
+      )}
+
+      {tab === "bookings" && (
         <section className="panel">
           <h2>Recent Booking Requests</h2>
           {bookings.length === 0 ? (
@@ -636,6 +744,14 @@ export function AdminShopManager({
                     <div className="booking-service">
                       {b.service}
                       {b.serviceOption ? ` · ${b.serviceOption}` : ""}
+                      {b.googleEventId && (
+                        <span
+                          className="admin-badge is-live"
+                          style={{ marginLeft: 8 }}
+                        >
+                          On Google Calendar
+                        </span>
+                      )}
                     </div>
                     <div className="booking-meta">
                       <strong>{b.petName || "Dog"}</strong> ({b.dogBreed} ·{" "}
@@ -676,6 +792,117 @@ export function AdminShopManager({
                   </select>
                 </article>
               ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === "calendar" && (
+        <section className="panel" style={{ maxWidth: 680 }}>
+          <h2>
+            <CalendarCheck2 size={20} style={{ verticalAlign: "middle", marginRight: 8 }} />
+            Google Calendar Sync
+          </h2>
+          <p className="admin-sub">
+            Connect your Google account once and every appointment submitted from
+            the website will automatically create an event in your Google
+            Calendar (Asia/Colombo time). Cancelling a booking removes the event.
+          </p>
+
+          <div className="admin-alert" style={{ background: "var(--lavender-soft)", border: "1px solid var(--line)", marginBottom: 18 }}>
+            <strong>Required Google Cloud Console Redirect URI:</strong>
+            <div style={{ marginTop: 6, wordBreak: "break-all" }}>
+              <code>{calendarRedirectUri}</code>
+            </div>
+          </div>
+
+          {calendarConn ? (
+            <div style={{ display: "grid", gap: 16 }}>
+              <div
+                style={{
+                  padding: "14px 16px",
+                  borderRadius: 14,
+                  background: "#eaf5ec",
+                  border: "1px solid #b9dfbf",
+                  color: "#265931",
+                  fontSize: 13,
+                }}
+              >
+                <strong>Connected account:</strong> {calendarConn.email}
+              </div>
+
+              <div style={{ display: "flex", gap: 10, alignItems: "end", flexWrap: "wrap" }}>
+                <label className="booking-field" style={{ flex: 1, minWidth: 220 }}>
+                  <span className="booking-field-label">
+                    Target Calendar ID (use <code>primary</code> for main calendar)
+                  </span>
+                  <input
+                    className="booking-pill-input"
+                    value={calendarIdInput}
+                    onChange={(e) => setCalendarIdInput(e.target.value)}
+                    placeholder="primary"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="button button-outline"
+                  disabled={busy}
+                  onClick={saveCalendarId}
+                >
+                  Save ID
+                </button>
+              </div>
+
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy}
+                  onClick={sendTestCalendarEvent}
+                >
+                  <CalendarCheck2 size={15} /> Create Test Event
+                </button>
+
+                <a
+                  className="button button-blush"
+                  href="/api/admin/calendar/connect"
+                >
+                  Reconnect Account
+                </a>
+
+                <button
+                  type="button"
+                  className="button button-outline"
+                  disabled={busy}
+                  onClick={disconnectCalendar}
+                >
+                  <Unplug size={15} /> Disconnect
+                </button>
+              </div>
+
+              {testEventLink && (
+                <a
+                  className="text-link"
+                  href={testEventLink}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open test event in Google Calendar <ExternalLink size={14} />
+                </a>
+              )}
+            </div>
+          ) : (
+            <div style={{ display: "grid", gap: 14 }}>
+              <p style={{ margin: 0, color: "var(--muted)", fontSize: 13 }}>
+                Make sure the redirect URI above is added in Google Cloud
+                Console → Credentials → OAuth 2.0 Client ID → Authorized
+                redirect URIs, then click below to grant calendar permission.
+              </p>
+              <div>
+                <a className="button" href="/api/admin/calendar/connect">
+                  <CalendarCheck2 size={16} /> Connect Google Calendar
+                </a>
+              </div>
             </div>
           )}
         </section>

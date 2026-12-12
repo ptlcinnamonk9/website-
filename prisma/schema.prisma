@@ -65,9 +65,10 @@ model Booking {
   preferredAt DateTime
   preferredTime String?
   notes       String?       @db.Text
-  status      BookingStatus @default(PENDING)
-  emailSent   Boolean       @default(false)
-  createdAt   DateTime      @default(now())
+  status        BookingStatus @default(PENDING)
+  emailSent     Boolean       @default(false)
+  googleEventId String?
+  createdAt     DateTime      @default(now())
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, preferredAt])
 }
@@ -93,4 +94,15 @@ model Product {
   updatedAt   DateTime @updatedAt
 
   @@index([active, createdAt])
+}
+
+model CalendarConnection {
+  id           String   @id @default("primary")
+  email        String
+  calendarId   String   @default("primary")
+  refreshToken String   @db.Text
+  accessToken  String?  @db.Text
+  expiresAt    Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

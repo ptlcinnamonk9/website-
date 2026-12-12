@@ -3,6 +3,7 @@ import { z } from "zod";
 import nodemailer from "nodemailer";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { createCalendarEventForBooking } from "@/lib/google-calendar";
 
 const bookingSchema = z.object({ name: z.string().trim().min(1).max(100), phone: z.string().trim().min(7).max(30).regex(/^\+?[0-9][0-9\s().-]{6,29}$/, "Enter a valid phone number."), service: z.enum(["Training Session", "Grooming", "Hostel Stay"]), serviceOption: z.string().trim().min(1).max(100), petName: z.string().trim().min(1).max(100), dogBreed: z.string().trim().min(1).max(80), dogAge: z.string().trim().min(1).max(40), dogSize: z.enum(["Small", "Medium", "Large"]), preferredAt: z.string().min(1), preferredTime: z.string().regex(/^(9:00 AM|10:30 AM|12:00 PM|2:00 PM|3:30 PM|4:30 PM)$/), notes: z.string().max(2000).optional().default("") });
 
@@ -45,5 +46,39 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "Unknown SMTP error";
     console.error("Booking email delivery failed", message);
   }
-  return NextResponse.json({ id: booking.id, status: booking.status, emailSent }, { status: 201 });
+
+  let calendarSynced = false;
+  try {
+    const cal = await createCalendarEventForBooking({
+      bookingId: booking.id,
+      service: parsed.data.service,
+      serviceOption: parsed.data.serviceOption,
+      petName: parsed.data.petName,
+      dogBreed: parsed.data.dogBreed,
+      dogAge: parsed.data.dogAge,
+      dogSize: parsed.data.dogSize,
+      customerName: parsed.data.name,
+      customerEmail: profile.email,
+      customerPhone: parsed.data.phone,
+      preferredAt: parsed.data.preferredAt,
+      preferredTime: parsed.data.preferredTime,
+      notes: parsed.data.notes,
+    });
+    if (cal?.eventId) {
+      calendarSynced = true;
+      await prisma.booking.update({
+        where: { id: booking.id },
+        data: { googleEventId: cal.eventId },
+      });
+    }
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Unknown Google Calendar error";
+    console.error("Google Calendar event creation failed", message);
+  }
+
+  return NextResponse.json(
+    { id: booking.id, status: booking.status, emailSent, calendarSynced },
+    { status: 201 }
+  );
 }
