@@ -13,7 +13,15 @@ export type ShopProduct = {
 };
 
 const defaultImage =
-  "https://images.unsplash.com/photo-1601758123927-1964ab6c9c85?auto=format&fit=crop&w=700&q=80";
+  "https://images.unsplash.com/photo-1551717743-49959800b1f6?auto=format&fit=crop&w=700&q=80";
+
+const brokenUnsplashPrefix =
+  "https://images.unsplash.com/photo-1601758123927-1964ab6c9c85";
+
+export function safeProductImage(url: string | null) {
+  if (!url || url.startsWith(brokenUnsplashPrefix)) return defaultImage;
+  return url;
+}
 
 export async function getShopProducts(
   includeInactive = false
@@ -44,7 +52,7 @@ export async function getShopProducts(
         price: row.price,
         image: row.imageMime
           ? `/api/products/${row.id}/image?v=${row.updatedAt.getTime()}`
-          : row.imageUrl || defaultImage,
+          : safeProductImage(row.imageUrl),
         active: row.active,
       }));
     }

@@ -411,6 +411,30 @@ export function AdminShopManager({
         </button>
       </div>
 
+      {!calendarConn && tab !== "calendar" && (
+        <div
+          className="admin-alert"
+          style={{
+            background: "var(--lavender-soft)",
+            border: "1px solid var(--line)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 14,
+            flexWrap: "wrap",
+          }}
+        >
+          <div>
+            <strong>Google Calendar Sync is not connected yet.</strong> Connect
+            your Google account once so website appointments appear on your
+            calendar automatically.
+          </div>
+          <a className="button" href="/api/admin/calendar/connect">
+            <CalendarCheck2 size={15} /> Connect Google Calendar
+          </a>
+        </div>
+      )}
+
       {error && (
         <p className="booking-form-error" role="alert" style={{ marginBottom: 4 }}>
           {error}

@@ -10,7 +10,7 @@ import {
   type AdminBookingRow,
   type CalendarConnectionInfo,
 } from "@/components/admin-shop-manager";
-import type { ShopProduct } from "@/lib/shop";
+import { safeProductImage, type ShopProduct } from "@/lib/shop";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +77,7 @@ export default async function AdminPage({
       price: row.price,
       image: row.imageMime
         ? `/api/products/${row.id}/image?v=${row.updatedAt.getTime()}`
-        : row.imageUrl || "",
+        : safeProductImage(row.imageUrl),
       active: row.active,
     }));
   } catch (error) {

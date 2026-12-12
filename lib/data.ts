@@ -82,7 +82,7 @@ export const signatureServices = [
     title: "Everyday Manners",
     description: "Calm lead walking, recall and confident behaviour.",
     image:
-      "https://images.unsplash.com/photo-1601758123927-1964ab6c9c85?auto=format&fit=crop&w=700&q=85",
+      "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=700&q=85",
     service: "Training Session",
     option: "Everyday manners",
   },
@@ -110,7 +110,7 @@ export const products = [
     category: "Leads",
     description: "Easy-grip, ready-for-anything walks.",
     image:
-      "https://images.unsplash.com/photo-1601758123927-1964ab6c9c85?auto=format&fit=crop&w=700&q=80",
+      "https://images.unsplash.com/photo-1551717743-49959800b1f6?auto=format&fit=crop&w=700&q=80",
   },
   {
     name: "Walkabout collar",
