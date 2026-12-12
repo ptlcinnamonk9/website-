@@ -3,5 +3,62 @@ import { PawPrint } from "lucide-react";
 import { SocialLinks } from "@/components/social-icons";
 
 export function SiteFooter() {
-  return <footer className="site-footer"><div className="wrap"><div className="footer-main"><div className="footer-brand"><Link className="brand" href="/"><span className="brand-mark"><PawPrint size={20} fill="currentColor" /></span><span className="brand-copy"><span className="brand-name">PTL Cinnamon K9</span><span className="brand-sub" style={{ color: "#b8c2b5" }}>Good dogs. Good days.</span></span></Link><p>Good dogs, good people and a little more joy in every day. That’s what we’re here for.</p><SocialLinks className="footer-social" /></div><div className="footer-col"><h4>Come on in</h4><Link href="/services">Our services</Link><Link href="/products">The little shop</Link><Link href="/#videos">Past work</Link><Link href="/contact">Get in touch</Link></div><div className="footer-col"><h4>For the humans</h4><Link href="/login">Customer log in</Link><Link href="/book">Book a visit</Link><Link href="/dashboard">My account</Link><Link href="/contact">Contact</Link></div><div className="footer-col"><h4>Say hello</h4><a href="mailto:hello@ptlcinnamonk9.com">hello@ptlcinnamonk9.com</a><a href="https://wa.me/94769028526" target="_blank" rel="noreferrer">+94 76 902 8526</a><p>Monday – Saturday<br />8:00 am – 6:00 pm</p></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} PTL Cinnamon K9. Made with care.</span><span>Good dogs. Good days. 🐾</span></div></div></footer>;
+  return (
+    <footer className="site-footer">
+      <div className="wrap">
+        <div className="footer-main">
+          <div className="footer-brand">
+            <Link className="brand" href="/">
+              <span className="brand-mark footer-mark">
+                <PawPrint size={18} fill="currentColor" />
+              </span>
+              <span className="brand-copy">
+                <span className="brand-name">PTL CINNAMON K9</span>
+              </span>
+            </Link>
+            <p>
+              Good dogs, good people and thoughtful care in Galle — training,
+              gentle grooming and a cosy hostel stay.
+            </p>
+            <SocialLinks className="footer-social" />
+          </div>
+
+          <div className="footer-col">
+            <h4>Quick links</h4>
+            <Link href="/">Home</Link>
+            <Link href="/services">Services</Link>
+            <Link href="/products">Little Shop</Link>
+            <Link href="/#videos">Past Work</Link>
+          </div>
+
+          <div className="footer-col">
+            <h4>Contact</h4>
+            <Link href="/book">Book Appointment</Link>
+            <Link href="/dashboard">My Account</Link>
+            <Link href="/login">Customer Sign In</Link>
+            <Link href="/contact">Contact Us</Link>
+          </div>
+
+          <div className="footer-col">
+            <h4>Opening Hours</h4>
+            <a href="tel:+94769028526">+94 76 902 8526</a>
+            <a href="mailto:hello@ptlcinnamonk9.com">hello@ptlcinnamonk9.com</a>
+            <p>
+              Monday – Saturday
+              <br />
+              8:00 AM – 6:00 PM
+            </p>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <span>
+            Copyright © {new Date().getFullYear()} PTL Cinnamon K9. All rights
+            reserved.
+          </span>
+          <span>Good dogs. Good days. 🐾</span>
+        </div>
+      </div>
+    </footer>
+  );
 }

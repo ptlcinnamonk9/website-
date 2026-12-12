@@ -1,17 +1,115 @@
 "use client";
+
 import Link from "next/link";
-import { useState } from "react";
-import { Menu, X, PawPrint, Instagram, Facebook, Music2, MessageCircle, Youtube } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Fragment, useState } from "react";
+import { Menu, X, PawPrint, User } from "lucide-react";
 import { useSession } from "next-auth/react";
 
-const links = [["Home", "/"], ["Our services", "/services"], ["Our little shop", "/products"], ["Past work", "/#videos"]];
+const links = [
+  { label: "Home", href: "/" },
+  { label: "Services", href: "/services" },
+  { label: "Shop", href: "/products" },
+  { label: "Past Work", href: "/#videos" },
+  { label: "Contact", href: "/contact" },
+];
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const { data: session } = useSession();
-  return <header className="site-header"><div className="wrap header-inner">
-    <Link className="brand" href="/" aria-label="PTL Cinnamon K9 home"><span className="brand-mark"><PawPrint size={21} fill="currentColor" /></span><span className="brand-copy"><span className="brand-name">PTL Cinnamon K9</span><span className="brand-sub">Good dogs. Good days.</span></span></Link>
-    <nav className="nav-links" aria-label="Main navigation">{links.map(([label, href]) => <Link href={href} key={label}>{label}</Link>)}</nav>
-    <div className="nav-actions"><a className="icon-link" href="https://www.facebook.com/share/19gmEKa9aS/?mibextid=wwXIfr" target="_blank" rel="noreferrer" aria-label="Facebook"><Facebook size={16} /></a><a className="icon-link" href="https://www.tiktok.com/@dog.hostel.galle?_r=1&_t=ZS-9B3oQBdYCDn" target="_blank" rel="noreferrer" aria-label="TikTok"><Music2 size={16} /></a><a className="icon-link" href="https://youtube.com/@ptlcinnamonk9?si=egQ1tKOgaKNwS3tv" target="_blank" rel="noreferrer" aria-label="YouTube"><Youtube size={16} /></a><a className="icon-link" href="https://wa.me/94769028526" target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={16} /></a><Link className="button header-book" href={session ? "/book" : "/login"}>Book a visit <span>↗</span></Link><button className="menu-button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X size={21} /> : <Menu size={21} />}</button></div>
-  </div>{open && <nav className="mobile-nav" aria-label="Mobile navigation">{links.map(([label, href]) => <Link href={href} key={label} onClick={() => setOpen(false)}>{label}</Link>)}<Link href={session ? "/dashboard" : "/login"} onClick={() => setOpen(false)}>{session ? "My account" : "Log in"}</Link><Link href="/contact" onClick={() => setOpen(false)}>Contact</Link></nav>}</header>;
+
+  return (
+    <header className="site-header">
+      <div className="wrap header-inner">
+        <Link className="brand" href="/" aria-label="PTL Cinnamon K9 home">
+          <span className="brand-mark">
+            <PawPrint size={19} fill="currentColor" />
+          </span>
+          <span className="brand-copy">
+            <span className="brand-name">PTL CINNAMON K9</span>
+          </span>
+        </Link>
+
+        <nav className="nav-links" aria-label="Main navigation">
+          {links.map((item, idx) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : item.href.startsWith("/#")
+                ? false
+                : pathname.startsWith(item.href);
+            return (
+              <Fragment key={item.label}>
+                {idx > 0 && (
+                  <span className="nav-sep" aria-hidden="true">
+                    |
+                  </span>
+                )}
+                <Link
+                  href={item.href}
+                  className={active ? "is-active" : undefined}
+                >
+                  {item.label}
+                </Link>
+              </Fragment>
+            );
+          })}
+        </nav>
+
+        <div className="nav-actions">
+          <Link
+            className="header-account"
+            href={session ? "/dashboard" : "/login"}
+            aria-label={session ? "My account" : "Sign in"}
+            title={session ? "My account" : "Sign in"}
+          >
+            <User size={16} />
+            <span>{session ? "Account" : "Sign in"}</span>
+          </Link>
+
+          <Link
+            className="button header-book"
+            href={session ? "/book" : "/login?callbackUrl=/book"}
+          >
+            Book Appointment
+          </Link>
+
+          <button
+            className="menu-button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X size={21} /> : <Menu size={21} />}
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <nav className="mobile-nav" aria-label="Mobile navigation">
+          {links.map((item) => (
+            <Link
+              href={item.href}
+              key={item.label}
+              onClick={() => setOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
+          <Link
+            href={session ? "/dashboard" : "/login"}
+            onClick={() => setOpen(false)}
+          >
+            {session ? "My Account" : "Sign In"}
+          </Link>
+          <Link
+            href={session ? "/book" : "/login?callbackUrl=/book"}
+            onClick={() => setOpen(false)}
+          >
+            Book Appointment
+          </Link>
+        </nav>
+      )}
+    </header>
+  );
 }
