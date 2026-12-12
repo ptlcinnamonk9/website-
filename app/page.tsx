@@ -2,10 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { HowItWorksSplit } from "@/components/how-it-works-split";
-import { products, signatureServices, videos } from "@/lib/data";
+import { signatureServices, videos } from "@/lib/data";
+import { getShopProducts } from "@/lib/shop";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
   const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "94769028526";
+  const products = await getShopProducts();
 
   return (
     <main>
@@ -191,13 +195,14 @@ export default function Home() {
 
           <div className="product-grid">
             {products.slice(0, 3).map((p) => (
-              <article className="product-card" key={p.name}>
+              <article className="product-card" key={p.id}>
                 <Link href="/products">
                   <div className="product-image">
                     <Image
                       src={p.image}
                       alt={p.name}
                       fill
+                      unoptimized={p.image.startsWith("/api/")}
                       sizes="(max-width: 780px) 90vw, 30vw"
                     />
                   </div>
@@ -207,6 +212,9 @@ export default function Home() {
                     <h3>{p.name}</h3>
                     <span className="product-category">{p.category}</span>
                   </div>
+                  {p.price && (
+                    <div className="product-price-tag">{p.price}</div>
+                  )}
                   <p>{p.description}</p>
                   <a
                     className="product-inquire"

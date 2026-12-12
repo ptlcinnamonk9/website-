@@ -78,3 +78,19 @@ enum BookingStatus {
   COMPLETED
   CANCELLED
 }
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  category    String
+  description String   @db.Text
+  price       String?
+  imageUrl    String?
+  imageData   Bytes?
+  imageMime   String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active, createdAt])
+}

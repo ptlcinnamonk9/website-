@@ -58,6 +58,11 @@ export function SiteHeader() {
         </nav>
 
         <div className="nav-actions">
+          {session?.user?.isAdmin && (
+            <Link className="header-account" href="/admin">
+              Admin
+            </Link>
+          )}
           <Link
             className="header-account"
             href={session ? "/dashboard" : "/login"}
@@ -102,6 +107,11 @@ export function SiteHeader() {
           >
             {session ? "My Account" : "Sign In"}
           </Link>
+          {session?.user?.isAdmin && (
+            <Link href="/admin" onClick={() => setOpen(false)}>
+              Admin Panel
+            </Link>
+          )}
           <Link
             href={session ? "/book" : "/login?callbackUrl=/book"}
             onClick={() => setOpen(false)}

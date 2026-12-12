@@ -6,6 +6,7 @@ declare module "next-auth" {
     user: {
       id: string;
       phone?: string | null;
+      isAdmin?: boolean;
     } & DefaultSession["user"];
   }
 }
