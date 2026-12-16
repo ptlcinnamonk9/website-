@@ -6,8 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { deleteCalendarEvent } from "@/lib/google-calendar";
 
 const statusSchema = z.object({
-  status: z.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
-});
+  status: z.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]).optional(),
+  adminNotes: z.string().trim().max(2000).optional(),
+}).refine((value) => value.status !== undefined || value.adminNotes !== undefined);
 
 export async function PATCH(
   request: Request,
@@ -27,7 +28,7 @@ export async function PATCH(
   try {
     const existing = await prisma.booking.findUnique({
       where: { id },
-      select: { id: true, googleEventId: true },
+      select: { id: true, googleEventId: true, preferredAt: true, preferredTime: true },
     });
     if (!existing) {
       return NextResponse.json({ error: "Booking not found." }, { status: 404 });
@@ -43,13 +44,26 @@ export async function PATCH(
       }
     }
 
+    const active = parsed.data.status === "PENDING" || parsed.data.status === "CONFIRMED";
+    const slotKey = active && existing.preferredTime
+      ? `${existing.preferredAt.toISOString().slice(0, 10)}:${existing.preferredTime}`
+      : parsed.data.status
+        ? null
+        : undefined;
     const updated = await prisma.booking.update({
       where: { id },
-      data: { status: parsed.data.status, googleEventId: nextEventId },
-      select: { id: true, status: true, googleEventId: true },
+      data: {
+        ...(parsed.data.status ? { status: parsed.data.status, slotKey } : {}),
+        ...(parsed.data.adminNotes !== undefined ? { adminNotes: parsed.data.adminNotes || null } : {}),
+        ...(parsed.data.status === "CANCELLED" ? { googleEventId: nextEventId } : {}),
+      },
+      select: { id: true, status: true, googleEventId: true, adminNotes: true },
     });
     return NextResponse.json({ booking: updated });
   } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "That time is already reserved by another booking." }, { status: 409 });
+    }
     console.error("Update booking status failed:", error);
     return NextResponse.json({ error: "Could not update booking." }, { status: 500 });
   }

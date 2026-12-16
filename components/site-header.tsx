@@ -10,7 +10,8 @@ const links = [
   { label: "Home", href: "/" },
   { label: "Services", href: "/services" },
   { label: "Shop", href: "/products" },
-  { label: "Past Work", href: "/#videos" },
+  { label: "Gallery & Reviews", href: "/gallery" },
+  { label: "Hostel", href: "/hostel" },
   { label: "Contact", href: "/contact" },
 ];
 

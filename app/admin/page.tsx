@@ -105,6 +105,9 @@ export default async function AdminPage({
       preferredAt: b.preferredAt.toISOString(),
       preferredTime: b.preferredTime,
       notes: b.notes,
+      adminNotes: b.adminNotes,
+      businessEmailSent: b.businessEmailSent,
+      customerEmailSent: b.customerEmailSent,
       status: b.status,
       googleEventId: b.googleEventId,
       customerName: b.user.name || "Customer",
@@ -140,9 +143,10 @@ export default async function AdminPage({
               sync bookings to Google Calendar.
             </p>
           </div>
-          <Link className="button button-outline" href="/products">
-            View Public Shop
-          </Link>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link className="button button-outline" href="/admin/content">Manage Website Content</Link>
+            <Link className="button button-outline" href="/products">View Public Shop</Link>
+          </div>
         </div>
 
         <AdminShopManager

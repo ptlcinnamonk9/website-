@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
 import { HowItWorksSplit } from "@/components/how-it-works-split";
 import { services, signatureServices } from "@/lib/data";
+import { prisma } from "@/lib/prisma";
 
 const details = [
   [
@@ -31,7 +32,12 @@ const details = [
   ],
 ];
 
-export default function ServicesPage() {
+export const dynamic = "force-dynamic";
+export default async function ServicesPage() {
+  let packages: { id: string; service: string; name: string; description: string; priceLabel: string | null }[] = [];
+  try {
+    packages = await prisma.servicePackage.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, select: { id: true, service: true, name: true, description: true, priceLabel: true } });
+  } catch (error) { console.error("Service packages load error", error); }
   return (
     <main>
       <section className="page-hero">
@@ -55,6 +61,7 @@ export default function ServicesPage() {
         </div>
       </section>
 
+      {packages.length > 0 && <section className="services-showcase"><div className="wrap"><div className="showcase-header"><h2>Packages &amp; pricing</h2><p>What’s included and current pricing for each service.</p></div><div className="package-grid">{packages.map((item) => <article className="package-card" key={item.id}><span className="eyebrow">{item.service}</span><h3>{item.name}</h3><p>{item.description}</p><strong>{item.priceLabel || "Ask us for pricing"}</strong><Link className="care-book-btn" href={`/book?service=${encodeURIComponent(item.service)}&option=${encodeURIComponent(item.name)}`}>Ask about this package</Link></article>)}</div></div></section>}
       <section className="services-showcase">
         <div className="wrap">
           <div className="showcase-header">
@@ -75,6 +82,7 @@ export default function ServicesPage() {
                 </div>
                 <h3>{item.title}</h3>
                 <p>{item.description}</p>
+                <div className="service-price-note">{packages.some((pkg) => pkg.service === item.service) ? "See our packages & pricing above" : "Ask us for pricing"}</div>
                 <Link
                   className="care-book-btn"
                   href={`/book?service=${encodeURIComponent(

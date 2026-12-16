@@ -30,6 +30,9 @@ export type AdminBookingRow = {
   preferredAt: string;
   preferredTime: string | null;
   notes: string | null;
+  adminNotes?: string | null;
+  businessEmailSent?: boolean;
+  customerEmailSent?: boolean;
   status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
   googleEventId?: string | null;
   customerName: string;
@@ -285,14 +288,15 @@ export function AdminShopManager({
 
   async function updateBookingStatus(
     id: string,
-    status: AdminBookingRow["status"]
+    status?: AdminBookingRow["status"],
+    adminNotes?: string
   ) {
     setError("");
     try {
       const res = await fetch(`/api/admin/bookings/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ ...(status ? { status } : {}), ...(adminNotes !== undefined ? { adminNotes } : {}) }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Update failed.");
@@ -303,6 +307,7 @@ export function AdminShopManager({
                 ...b,
                 status: json.booking.status,
                 googleEventId: json.booking.googleEventId,
+                adminNotes: json.booking.adminNotes,
               }
             : b
         )
@@ -793,8 +798,10 @@ export function AdminShopManager({
                       {b.customerPhone ? ` · ${b.customerPhone}` : ""})
                     </div>
                     {b.notes && (
-                      <div className="booking-meta">Note: {b.notes}</div>
+                      <div className="booking-meta">Customer note: {b.notes}</div>
                     )}
+                    <div className="booking-meta">Email: customer {b.customerEmailSent ? "sent" : "not sent"} · business {b.businessEmailSent ? "sent" : "not sent"}</div>
+                    <div className="admin-booking-notes"><textarea aria-label={`Admin notes for ${b.petName || b.service}`} placeholder="Private admin notes" value={b.adminNotes || ""} onChange={(e) => setBookings((prev) => prev.map((item) => item.id === b.id ? { ...item, adminNotes: e.target.value } : item))} /><button className="care-book-btn" type="button" onClick={() => updateBookingStatus(b.id, undefined, b.adminNotes || "")}>Save note</button></div>
                   </div>
 
                   <select

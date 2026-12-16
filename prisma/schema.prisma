@@ -65,12 +65,63 @@ model Booking {
   preferredAt DateTime
   preferredTime String?
   notes       String?       @db.Text
+  adminNotes  String?       @db.Text
   status        BookingStatus @default(PENDING)
   emailSent     Boolean       @default(false)
+  businessEmailSent Boolean   @default(false)
+  customerEmailSent Boolean   @default(false)
+  slotKey       String?       @unique
   googleEventId String?
   createdAt     DateTime      @default(now())
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, preferredAt])
+}
+
+model ServicePackage {
+  id          String   @id @default(cuid())
+  service     String
+  name        String
+  description String   @db.Text
+  priceLabel  String?
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  quote     String   @db.Text
+  rating    Int      @default(5)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([active, createdAt])
+}
+
+model GalleryImage {
+  id        String   @id @default(cuid())
+  title     String
+  service   String
+  imageData Bytes
+  imageMime String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([active, createdAt])
+}
+
+model HostelInfo {
+  id              String   @id @default("primary")
+  introduction    String   @db.Text
+  checkInInfo     String   @db.Text
+  vaccinationInfo String   @db.Text
+  whatToBring     String   @db.Text
+  houseRules      String   @db.Text
+  updatedAt       DateTime @updatedAt
 }
 
 enum BookingStatus {

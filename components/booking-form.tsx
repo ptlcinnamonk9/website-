@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -109,6 +109,9 @@ export function BookingForm({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  const [customerEmailSent, setCustomerEmailSent] = useState(false);
+  const [busyByDate, setBusyByDate] = useState<Record<string, string[]>>({});
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
 
   const [values, setValues] = useState<BookingValues>({
     petName: "",
@@ -120,7 +123,7 @@ export function BookingForm({
     service: resolvedService,
     serviceOption: resolvedOption,
     preferredAt: "",
-    preferredTime: "9:00 AM",
+    preferredTime: "",
     notes: "",
   });
 
@@ -135,6 +138,28 @@ export function BookingForm({
       serviceOption: serviceMeta[service].options[0],
     }));
   }
+
+  const monthKey = `${viewMonth.getFullYear()}-${String(viewMonth.getMonth() + 1).padStart(2, "0")}`;
+
+  useEffect(() => {
+    let active = true;
+    setAvailabilityLoading(true);
+    fetch(`/api/availability?month=${monthKey}`, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load availability.");
+        return response.json() as Promise<{ busyByDate?: Record<string, string[]> }>;
+      })
+      .then((data) => {
+        if (active) setBusyByDate(data.busyByDate || {});
+      })
+      .catch(() => {
+        if (active) setBusyByDate({});
+      })
+      .finally(() => {
+        if (active) setAvailabilityLoading(false);
+      });
+    return () => { active = false; };
+  }, [monthKey]);
 
   // Step completion calculation for progress bar
   const petDetailsDone = Boolean(
@@ -186,12 +211,12 @@ export function BookingForm({
       cells.push({
         day: d,
         iso,
-        disabled: cellDate < today,
+        disabled: cellDate < today || (busyByDate[iso]?.length || 0) >= timeSlots.length,
         isToday: iso === todayIso,
       });
     }
     return cells;
-  }, [viewMonth, today, todayIso]);
+  }, [viewMonth, today, todayIso, busyByDate]);
 
   const monthTitle = viewMonth.toLocaleDateString("en-US", {
     month: "long",
@@ -255,6 +280,7 @@ export function BookingForm({
         throw new Error(result.error || "We couldn’t send that just now.");
       }
       setEmailSent(Boolean(result.emailSent));
+      setCustomerEmailSent(Boolean(result.customerEmailSent));
       setSuccess(true);
       router.refresh();
     } catch (e) {
@@ -534,7 +560,13 @@ export function BookingForm({
                                   ? "is-selected"
                                   : ""
                               } ${cell.isToday ? "is-today" : ""}`}
-                              onClick={() => update("preferredAt", cell.iso)}
+                              onClick={() => {
+                                update("preferredAt", cell.iso);
+                                const busyTimes = busyByDate[cell.iso] || [];
+                                if (busyTimes.includes(values.preferredTime)) {
+                                  update("preferredTime", timeSlots.find((slot) => !busyTimes.includes(slot)) || "");
+                                }
+                              }}
                               aria-label={`Select ${cell.iso}`}
                             >
                               {cell.day}
@@ -548,22 +580,32 @@ export function BookingForm({
                     <div className="time-slot-grid">
                       {timeSlots.map((slot) => {
                         const selected = values.preferredTime === slot;
+                        const booked = Boolean(values.preferredAt && busyByDate[values.preferredAt]?.includes(slot));
                         return (
                           <button
                             key={slot}
                             type="button"
                             className={`time-pill ${
                               selected ? "is-selected" : ""
-                            }`}
+                            } ${booked ? "is-booked" : ""}`}
+                            disabled={!values.preferredAt || booked || availabilityLoading}
                             onClick={() => update("preferredTime", slot)}
                             aria-pressed={selected}
+                            aria-label={`${slot}${booked ? ", booked" : ""}`}
                           >
-                            {slot}
+                            {slot}{booked ? <small>Booked</small> : null}
                           </button>
                         );
                       })}
                     </div>
                   </div>
+                  <p className="availability-hint" role="status">
+                    {availabilityLoading
+                      ? "Checking available times…"
+                      : values.preferredAt
+                        ? "Booked times are disabled. Your request is confirmed only after our team contacts you."
+                        : "Select a date to see which times are available."}
+                  </p>
                 </section>
 
                 {/* Special Instructions + Submit */}
@@ -611,15 +653,15 @@ export function BookingForm({
                 <span className="eyebrow">04 · Request Confirmed</span>
                 <h2>Thanks, {values.name}.</h2>
                 <p>
-                  {emailSent
-                    ? "Your appointment request has been saved and our team was notified. We’ll reach out shortly to confirm everything."
-                    : "Your appointment request has been saved! Our email notification couldn’t go through right now, so feel free to message us on WhatsApp to confirm."}
+                  {customerEmailSent
+                    ? "Your request was saved and a receipt was emailed to you. We’ll contact you to confirm availability and the final details."
+                    : "Your request was saved, but we couldn’t email your receipt. Please message us on WhatsApp so we can confirm we received it."}
                 </p>
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                   <Link className="button" href="/dashboard">
                     View My Bookings <ArrowRight size={14} />
                   </Link>
-                  {!emailSent && (
+                  {!customerEmailSent && (
                     <a
                       className="button button-blush"
                       href="https://wa.me/94769028526"
